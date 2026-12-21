@@ -1,9 +1,11 @@
 import { Routes, Route } from 'react-router-dom';
 import ProtectedRoute from './auth/ProtectedRoute.jsx';
 import GuestRoute from './auth/GuestRoute.jsx';
+import AppLayout from './components/AppLayout.jsx';
 import Login from './pages/Login.jsx';
 import Signup from './pages/Signup.jsx';
 import Dashboard from './pages/Dashboard.jsx';
+import CreateOrg from './pages/CreateOrg.jsx';
 import NotFound from './pages/NotFound.jsx';
 
 export default function App() {
@@ -15,7 +17,10 @@ export default function App() {
       </Route>
 
       <Route element={<ProtectedRoute />}>
-        <Route path="/" element={<Dashboard />} />
+        <Route element={<AppLayout />}>
+          <Route path="/" element={<Dashboard />} />
+          <Route path="/orgs/new" element={<CreateOrg />} />
+        </Route>
       </Route>
 
       <Route path="*" element={<NotFound />} />

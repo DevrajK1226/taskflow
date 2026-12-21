@@ -1,4 +1,5 @@
 import { tokenStore } from '../auth/tokenStore.js';
+import { orgStore } from '../org/orgStore.js';
 
 const BASE = import.meta.env.VITE_API_URL;
 
@@ -37,10 +38,19 @@ async function refreshAccessToken() {
   return refreshPromise;
 }
 
-async function request(path, { method = 'GET', body, auth = true, headers = {} } = {}, retried = false) {
+// org: true adds the x-org-id header (the active organization) for tenant routes
+async function request(
+  path,
+  { method = 'GET', body, auth = true, org = false, headers = {} } = {},
+  retried = false
+) {
   const h = { 'Content-Type': 'application/json', ...headers };
   const access = tokenStore.getAccess();
   if (auth && access) h.Authorization = `Bearer ${access}`;
+  if (org) {
+    const orgId = orgStore.getActive();
+    if (orgId) h['x-org-id'] = orgId;
+  }
 
   let res;
   try {
@@ -56,7 +66,7 @@ async function request(path, { method = 'GET', body, auth = true, headers = {} }
   // Access token expired: refresh once, then retry the same request
   if (res.status === 401 && auth && !retried && tokenStore.getRefresh()) {
     if (await refreshAccessToken()) {
-      return request(path, { method, body, auth, headers }, true);
+      return request(path, { method, body, auth, org, headers }, true);
     }
     tokenStore.clear();
     window.dispatchEvent(new Event('auth:expired'));
