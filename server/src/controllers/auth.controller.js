@@ -1,11 +1,11 @@
 import bcrypt from 'bcryptjs';
 import User from '../models/User.js';
+import { env } from '../config/env.js';
 import { AppError } from '../utils/AppError.js';
 import { signAccessToken, signRefreshToken, verifyRefreshToken } from '../utils/tokens.js';
 
-const SALT_ROUNDS = 12;
 // Used when the email does not exist, so the response time looks the same
-const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', SALT_ROUNDS);
+const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', env.bcryptRounds);
 
 export async function signup(req, res) {
   const { name, email, password } = req.body;
@@ -13,7 +13,7 @@ export async function signup(req, res) {
   const existing = await User.findOne({ email });
   if (existing) throw new AppError('Email is already registered', 409);
 
-  const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
+  const passwordHash = await bcrypt.hash(password, env.bcryptRounds);
   const user = await User.create({ name, email, passwordHash });
 
   res.status(201).json({ user });
