@@ -1,5 +1,6 @@
 import request from 'supertest';
 import app from '../src/app.js';
+import Membership from '../src/models/Membership.js';
 
 export const validUser = (overrides = {}) => ({
   name: 'Test User',
@@ -17,4 +18,18 @@ export async function signupAndLogin(overrides = {}) {
     .post('/api/auth/login')
     .send({ email: credentials.email, password: credentials.password });
   return { credentials, ...res.body };
+}
+
+// Creates an organization through the API; the caller becomes its owner
+export async function createOrg(accessToken, name = 'Acme') {
+  const res = await request(app)
+    .post('/api/orgs')
+    .set('Authorization', `Bearer ${accessToken}`)
+    .send({ name });
+  return res.body.organization.id;
+}
+
+// Gives an existing user a role in an organization directly in the database
+export function addMembership(orgId, userId, role) {
+  return Membership.create({ orgId, userId, role });
 }

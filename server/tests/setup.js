@@ -4,6 +4,7 @@ import { connectDB } from '../src/config/db.js';
 import '../src/models/User.js';
 import '../src/models/Organization.js';
 import '../src/models/Membership.js';
+import '../src/models/Invite.js';
 
 const TEST_DB = 'taskflow_test';
 
