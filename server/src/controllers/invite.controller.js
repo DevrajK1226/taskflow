@@ -1,9 +1,11 @@
+import mongoose from 'mongoose';
 import Invite from '../models/Invite.js';
 import User from '../models/User.js';
 import Membership from '../models/Membership.js';
+import Organization from '../models/Organization.js';
 import { env } from '../config/env.js';
 import { AppError } from '../utils/AppError.js';
-import { generateInviteToken } from '../utils/inviteToken.js';
+import { generateInviteToken, hashToken } from '../utils/inviteToken.js';
 
 const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
@@ -51,4 +53,57 @@ export async function listInvites(req, res) {
   }).sort({ createdAt: -1 });
 
   res.json({ invites });
+}
+
+function assertUsable(invite) {
+  if (invite.acceptedAt) throw new AppError('This invite has already been used', 410);
+  if (invite.revokedAt) throw new AppError('This invite is no longer valid', 410);
+  if (invite.expiresAt <= new Date()) throw new AppError('This invite has expired', 410);
+}
+
+export async function acceptInvite(req, res) {
+  const invite = await Invite.findOne({ tokenHash: hashToken(req.body.token) });
+  if (!invite) throw new AppError('Invite not found', 404);
+
+  // Clear errors first (these are re-checked atomically inside the transaction)
+  assertUsable(invite);
+
+  // The invite belongs to one email address; a forwarded link is useless to anyone else
+  if (invite.email !== req.user.email) {
+    throw new AppError('This invite was sent to a different email address', 403);
+  }
+
+  const alreadyMember = await Membership.exists({ userId: req.user._id, orgId: invite.orgId });
+  if (alreadyMember) {
+    throw new AppError('You are already a member of this organization', 409);
+  }
+
+  const session = await mongoose.startSession();
+  try {
+    // All or nothing: claim the invite and create the membership together
+    await session.withTransaction(async () => {
+      // Compare-and-set: only succeeds if the invite is STILL unused, active and unexpired
+      const claimed = await Invite.findOneAndUpdate(
+        {
+          _id: invite._id,
+          acceptedAt: null,
+          revokedAt: null,
+          expiresAt: { $gt: new Date() },
+        },
+        { acceptedAt: new Date(), acceptedBy: req.user._id },
+        { session }
+      );
+      if (!claimed) throw new AppError('This invite is no longer valid', 410);
+
+      await Membership.create(
+        [{ userId: req.user._id, orgId: invite.orgId, role: invite.role }],
+        { session }
+      );
+    });
+  } finally {
+    await session.endSession();
+  }
+
+  const organization = await Organization.findById(invite.orgId);
+  res.status(201).json({ organization, role: invite.role });
 }

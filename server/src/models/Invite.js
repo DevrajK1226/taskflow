@@ -13,6 +13,7 @@ const inviteSchema = new mongoose.Schema(
     invitedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     expiresAt: { type: Date, required: true },
     acceptedAt: { type: Date, default: null },
+    acceptedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
     revokedAt: { type: Date, default: null },
   },
   { timestamps: true }

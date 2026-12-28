@@ -33,3 +33,13 @@ export async function createOrg(accessToken, name = 'Acme') {
 export function addMembership(orgId, userId, role) {
   return Membership.create({ orgId, userId, role });
 }
+
+// Creates an invite through the API and returns the raw token from the link
+export async function createInvite(accessToken, orgId, email, role = 'member') {
+  const res = await request(app)
+    .post('/api/invites')
+    .set('Authorization', `Bearer ${accessToken}`)
+    .set('x-org-id', orgId)
+    .send({ email, role });
+  return { res, token: res.body.inviteUrl?.split('/').pop() };
+}
