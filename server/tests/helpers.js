@@ -1,6 +1,10 @@
 import request from 'supertest';
 import app from '../src/app.js';
+import User from '../src/models/User.js';
+import Organization from '../src/models/Organization.js';
 import Membership from '../src/models/Membership.js';
+import { makeSlug } from '../src/utils/slug.js';
+import { signAccessToken } from '../src/utils/tokens.js';
 
 export const validUser = (overrides = {}) => ({
   name: 'Test User',
@@ -42,4 +46,20 @@ export async function createInvite(accessToken, orgId, email, role = 'member') {
     .set('x-org-id', orgId)
     .send({ email, role });
   return { res, token: res.body.inviteUrl?.split('/').pop() };
+}
+
+// FAST helpers: write straight to the database (no bcrypt, no HTTP round trips)
+export async function makeUser(name, email) {
+  const user = await User.create({ name, email, passwordHash: 'not-a-real-hash' });
+  return { id: user.id, email: user.email, accessToken: signAccessToken(user) };
+}
+
+export async function makeOrg(owner, name = 'Acme') {
+  const org = await Organization.create({
+    name,
+    slug: makeSlug(name),
+    createdBy: owner.id,
+  });
+  await Membership.create({ orgId: org._id, userId: owner.id, role: 'owner' });
+  return org.id;
 }
