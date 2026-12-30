@@ -4,6 +4,7 @@ import Membership from '../models/Membership.js';
 import { ROLES } from '../constants/roles.js';
 import { AppError } from '../utils/AppError.js';
 import { makeSlug } from '../utils/slug.js';
+import { unscoped } from '../utils/tenantScope.js';
 
 export async function createOrganization(req, res) {
   const { name } = req.body;
@@ -29,11 +30,11 @@ export async function createOrganization(req, res) {
   res.status(201).json({ organization, role: ROLES.OWNER });
 }
 
-// Only the organizations the logged-in user belongs to
+// Deliberately cross-tenant: lists the user's memberships in ALL of their organizations
 export async function listMyOrganizations(req, res) {
-  const memberships = await Membership.find({ userId: req.user._id })
-    .populate('orgId')
-    .sort({ createdAt: 1 });
+  const memberships = await unscoped(
+    Membership.find({ userId: req.user._id }).populate('orgId').sort({ createdAt: 1 })
+  );
 
   const organizations = memberships
     .filter((m) => m.orgId)

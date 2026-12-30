@@ -1,6 +1,7 @@
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { AppError } from '../utils/AppError.js';
 import Membership from '../models/Membership.js';
+import { runWithTenant } from '../utils/tenantContext.js';
 
 const OBJECT_ID = /^[a-f0-9]{24}$/i;
 
@@ -19,5 +20,7 @@ export const requireOrg = asyncHandler(async (req, _res, next) => {
 
   req.orgId = membership.orgId;
   req.membership = membership;
-  next();
+
+  // Everything that runs after this point (controllers, queries) knows the active organization
+  runWithTenant(membership.orgId, next);
 });

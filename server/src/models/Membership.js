@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import { ROLE_VALUES } from '../constants/roles.js';
 import { cleanToJSON } from '../utils/cleanToJSON.js';
+import { tenantPlugin } from '../utils/tenantScope.js';
 
 const membershipSchema = new mongoose.Schema(
   {
@@ -17,5 +18,6 @@ membershipSchema.index({ userId: 1, orgId: 1 }, { unique: true });
 membershipSchema.index({ orgId: 1 });
 
 membershipSchema.set('toJSON', { transform: cleanToJSON });
+membershipSchema.plugin(tenantPlugin);
 
 export default mongoose.model('Membership', membershipSchema);

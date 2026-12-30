@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import { INVITABLE_ROLES } from '../constants/roles.js';
 import { cleanToJSON } from '../utils/cleanToJSON.js';
+import { tenantPlugin } from '../utils/tenantScope.js';
 
 const THIRTY_DAYS = 60 * 60 * 24 * 30;
 
@@ -31,5 +32,6 @@ inviteSchema.set('toJSON', {
     return ret;
   },
 });
+inviteSchema.plugin(tenantPlugin);
 
 export default mongoose.model('Invite', inviteSchema);

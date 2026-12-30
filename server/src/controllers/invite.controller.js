@@ -6,33 +6,32 @@ import Organization from '../models/Organization.js';
 import { env } from '../config/env.js';
 import { AppError } from '../utils/AppError.js';
 import { generateInviteToken, hashToken } from '../utils/inviteToken.js';
+import { scoped, unscoped } from '../utils/tenantScope.js';
 
 const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
 export async function createInvite(req, res) {
   const { email, role } = req.body;
+  const members = scoped(Membership, req.orgId);
+  const invites = scoped(Invite, req.orgId);
 
   // Already in this organization? Then there is nothing to invite.
   const existingUser = await User.findOne({ email });
   if (existingUser) {
-    const alreadyMember = await Membership.exists({
-      userId: existingUser._id,
-      orgId: req.orgId,
-    });
+    const alreadyMember = await members.exists({ userId: existingUser._id });
     if (alreadyMember) {
       throw new AppError('This person is already a member of the organization', 409);
     }
   }
 
   // One live link per person: revoke earlier pending invites for this email
-  await Invite.updateMany(
-    { orgId: req.orgId, email, acceptedAt: null, revokedAt: null },
+  await invites.updateMany(
+    { email, acceptedAt: null, revokedAt: null },
     { revokedAt: new Date() }
   );
 
   const { token, tokenHash } = generateInviteToken();
-  const invite = await Invite.create({
-    orgId: req.orgId,
+  const invite = await invites.create({
     email,
     role,
     tokenHash,
@@ -45,12 +44,13 @@ export async function createInvite(req, res) {
 }
 
 export async function listInvites(req, res) {
-  const invites = await Invite.find({
-    orgId: req.orgId,
-    acceptedAt: null,
-    revokedAt: null,
-    expiresAt: { $gt: new Date() },
-  }).sort({ createdAt: -1 });
+  const invites = await scoped(Invite, req.orgId)
+    .find({
+      acceptedAt: null,
+      revokedAt: null,
+      expiresAt: { $gt: new Date() },
+    })
+    .sort({ createdAt: -1 });
 
   res.json({ invites });
 }
@@ -62,7 +62,8 @@ function assertUsable(invite) {
 }
 
 export async function acceptInvite(req, res) {
-  const invite = await Invite.findOne({ tokenHash: hashToken(req.body.token) });
+  // Deliberately cross-tenant: the secret token itself identifies the organization
+  const invite = await unscoped(Invite.findOne({ tokenHash: hashToken(req.body.token) }));
   if (!invite) throw new AppError('Invite not found', 404);
 
   // Clear errors first (these are re-checked atomically inside the transaction)
@@ -86,6 +87,7 @@ export async function acceptInvite(req, res) {
       const claimed = await Invite.findOneAndUpdate(
         {
           _id: invite._id,
+          orgId: invite.orgId,
           acceptedAt: null,
           revokedAt: null,
           expiresAt: { $gt: new Date() },

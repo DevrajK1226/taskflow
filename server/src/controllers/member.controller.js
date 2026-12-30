@@ -2,6 +2,7 @@ import Membership from '../models/Membership.js';
 import { ROLES } from '../constants/roles.js';
 import { ROLE_RANK, outranks, canGrant } from '../constants/permissions.js';
 import { AppError } from '../utils/AppError.js';
+import { scoped } from '../utils/tenantScope.js';
 
 function toMemberDto(m) {
   return {
@@ -14,12 +15,9 @@ function toMemberDto(m) {
   };
 }
 
-// ALWAYS scoped by the active organization: a membership id from another org must look like "not found"
+// scoped(): a membership id from another org looks like "not found"
 async function findTarget(req) {
-  const target = await Membership.findOne({
-    _id: req.params.membershipId,
-    orgId: req.orgId,
-  });
+  const target = await scoped(Membership, req.orgId).findById(req.params.membershipId);
   if (!target) throw new AppError('Member not found', 404);
   return target;
 }
@@ -38,7 +36,7 @@ function assertCanManage(actor, target) {
 }
 
 export async function listMembers(req, res) {
-  const memberships = await Membership.find({ orgId: req.orgId }).populate('userId', 'name email');
+  const memberships = await scoped(Membership, req.orgId).find().populate('userId', 'name email');
 
   const members = memberships
     .filter((m) => m.userId) // skip memberships whose user no longer exists
@@ -68,6 +66,6 @@ export async function removeMember(req, res) {
   const target = await findTarget(req);
   assertCanManage(req.membership, target);
 
-  await target.deleteOne();
+  await scoped(Membership, req.orgId).deleteOne({ _id: target._id });
   res.status(204).end();
 }
