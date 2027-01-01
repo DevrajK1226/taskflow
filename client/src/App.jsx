@@ -6,6 +6,7 @@ import Login from './pages/Login.jsx';
 import Signup from './pages/Signup.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import CreateOrg from './pages/CreateOrg.jsx';
+import Members from './pages/Members.jsx';
 import NotFound from './pages/NotFound.jsx';
 
 export default function App() {
@@ -20,6 +21,7 @@ export default function App() {
         <Route element={<AppLayout />}>
           <Route path="/" element={<Dashboard />} />
           <Route path="/orgs/new" element={<CreateOrg />} />
+          <Route path="/members" element={<Members />} />
         </Route>
       </Route>
 
