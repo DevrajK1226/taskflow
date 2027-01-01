@@ -114,3 +114,10 @@ select {
 .invite-box p { margin: 0 0 10px; }
 .invite-box .muted { color: #3d6b4c; }
 .invite-box input { flex: 1; min-width: 0; }
+
+.button-link.secondary { background: #e9ebf0; color: #1f2430; }
+.auth-card .button-link { text-align: center; }
+.banner {
+  background: #eaf7ee; color: #1b4d2b; padding: 10px 14px;
+  border-radius: 8px; margin: 0 0 16px;
+}

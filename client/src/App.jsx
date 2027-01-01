@@ -7,6 +7,7 @@ import Signup from './pages/Signup.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import CreateOrg from './pages/CreateOrg.jsx';
 import Members from './pages/Members.jsx';
+import InvitePage from './pages/InvitePage.jsx';
 import NotFound from './pages/NotFound.jsx';
 
 export default function App() {
@@ -16,6 +17,9 @@ export default function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
       </Route>
+
+      {/* Open to everyone: logged-out visitors see the invite and are sent to log in */}
+      <Route path="/invite/:token" element={<InvitePage />} />
 
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>

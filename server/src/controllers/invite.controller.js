@@ -109,3 +109,33 @@ export async function acceptInvite(req, res) {
   const organization = await Organization.findById(invite.orgId);
   res.status(201).json({ organization, role: invite.role });
 }
+
+function maskEmail(email) {
+  const [local, domain] = email.split('@');
+  if (local.length <= 2) return `${local[0]}***@${domain}`;
+  return `${local[0]}${'*'.repeat(Math.min(local.length - 2, 6))}${local.slice(-1)}@${domain}`;
+}
+
+// Public on purpose: the secret token itself is the proof.
+// It reveals only what the person needs to see before logging in.
+export async function previewInvite(req, res) {
+  // Deliberately cross-tenant: the secret token identifies the organization
+  const invite = await unscoped(Invite.findOne({ tokenHash: hashToken(req.body.token) }));
+  if (!invite) throw new AppError('Invite not found', 404);
+
+  const organization = await Organization.findById(invite.orgId);
+  if (!organization) throw new AppError('Invite not found', 404);
+
+  let status = 'valid';
+  if (invite.acceptedAt) status = 'used';
+  else if (invite.revokedAt) status = 'revoked';
+  else if (invite.expiresAt <= new Date()) status = 'expired';
+
+  res.json({
+    status,
+    organizationName: organization.name,
+    role: invite.role,
+    emailHint: maskEmail(invite.email),
+    expiresAt: invite.expiresAt,
+  });
+}

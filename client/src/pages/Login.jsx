@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/useAuth.js';
 import FormError from '../components/FormError.jsx';
 
 export default function Login() {
   const { login } = useAuth();
+  const location = useLocation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState(null);
@@ -56,7 +57,10 @@ export default function Login() {
         </button>
 
         <p className="muted">
-          New here? <Link to="/signup">Create an account</Link>
+          New here?{' '}
+          <Link to="/signup" state={location.state}>
+            Create an account
+          </Link>
         </p>
       </form>
     </main>

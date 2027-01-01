@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useOrg } from '../org/useOrg.js';
 import { api } from '../api/client.js';
 import FormError from '../components/FormError.jsx';
@@ -35,6 +35,14 @@ function ServerCheck() {
 
 export default function Dashboard() {
   const { memberships, activeOrg, role, loading, error, refresh } = useOrg();
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  // A one-time "you joined" message passed from the invite page
+  const [joined] = useState(() => location.state?.joined ?? null);
+  useEffect(() => {
+    if (location.state?.joined) navigate(location.pathname, { replace: true, state: null });
+  }, [location, navigate]);
 
   if (loading) return <p className="center-note">Loading organizations...</p>;
 
@@ -63,6 +71,11 @@ export default function Dashboard() {
 
   return (
     <main className="page">
+      {joined && (
+        <p className="banner">
+          You joined <strong>{joined}</strong>.
+        </p>
+      )}
       <div className="card">
         <h1>{activeOrg.name}</h1>
         <p>
@@ -70,7 +83,7 @@ export default function Dashboard() {
         </p>
         {/* key resets the check whenever you switch organizations */}
         <ServerCheck key={activeOrg.id} />
-        <p className="muted">Tasks and members come next.</p>
+        <p className="muted">Tasks come next.</p>
       </div>
     </main>
   );

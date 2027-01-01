@@ -60,6 +60,16 @@ export default function OrgProvider({ children }) {
     return data;
   }, []);
 
+  // Used after accepting an invite: add the new membership and make it the active one
+  const addMembership = useCallback((organization, role) => {
+    setLoaded((prev) => {
+      const exists = prev.list.some((m) => m.organization.id === organization.id);
+      return { ...prev, list: exists ? prev.list : [...prev.list, { organization, role }] };
+    });
+    orgStore.setActive(organization.id);
+    setActiveId(organization.id);
+  }, []);
+
   const refresh = useCallback(() => {
     setError(null);
     setReloadKey((k) => k + 1);
@@ -72,8 +82,18 @@ export default function OrgProvider({ children }) {
   const role = activeMembership?.role ?? null;
 
   const value = useMemo(
-    () => ({ memberships, activeOrg, role, loading, error, switchOrg, createOrg, refresh }),
-    [memberships, activeOrg, role, loading, error, switchOrg, createOrg, refresh]
+    () => ({
+      memberships,
+      activeOrg,
+      role,
+      loading,
+      error,
+      switchOrg,
+      createOrg,
+      addMembership,
+      refresh,
+    }),
+    [memberships, activeOrg, role, loading, error, switchOrg, createOrg, addMembership, refresh]
   );
 
   return <OrgContext.Provider value={value}>{children}</OrgContext.Provider>;
