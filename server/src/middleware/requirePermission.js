@@ -8,10 +8,14 @@ export const requirePermission = (permission) => {
     throw new Error(`Unknown permission: ${permission}`);
   }
 
-  return (req, _res, next) => {
+  const guard = (req, _res, next) => {
     if (!req.membership || !can(req.membership.role, permission)) {
       return next(new AppError('You do not have permission to do this', 403));
     }
     next();
   };
+
+  // Tagged so the route-safety tests can see which permission each route requires
+  guard.permission = permission;
+  return guard;
 };

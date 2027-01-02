@@ -4,6 +4,7 @@ const { OWNER, ADMIN, MEMBER } = ROLES;
 
 // The single place that says who may do what. Anything not listed is denied.
 export const PERMISSIONS = {
+  'org:view': [OWNER, ADMIN, MEMBER],
   'org:update': [OWNER],
   'org:delete': [OWNER],
   'billing:manage': [OWNER],
